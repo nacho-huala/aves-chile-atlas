@@ -42,7 +42,7 @@ export default async function PaginaEstadisticas() {
 
       <Lamina id="mapa" num={1} tipo="Mapa bivariado" titulo="La riqueza no siempre está donde más se observa" fuente={`${FUENTE} · 01_hex`}
         bajada="Cada celda de 0,25° cruza cuántas salidas tuvo con cuántas especies distintas se registraron."
-        leer="Verde: muchas salidas. Rosado: muchas especies con pocas salidas. Café oscuro (oro en Noche): ambos altos. Bajo, medio y alto reúnen cada uno un tercio de las celdas; la leyenda muestra los rangos. Toca una celda para ver su ficha."
+        leer="Verde: muchas salidas. Rosado: muchas especies con pocas salidas. Café oscuro (oro en tema oscuro): ambos altos. Bajo, medio y alto reúnen cada uno un tercio de las celdas; la leyenda muestra los rangos. Toca una celda para ver su ficha."
         hallazgo={<>La celda más rica tiene <strong>{es(masRica[3])} especies</strong> en {es(masRica[2])} salidas ({Math.abs(masRica[0]).toLocaleString("es-CL", { maximumFractionDigits: 1 })}° S); la más visitada, {es(masVisitada[3])} especies en <strong>{es(masVisitada[2])} salidas</strong>. En las celdas rosadas el nivel de especies supera al de salidas: llaman la atención, aunque comparar niveles no basta para decir que tengan más especies de lo esperable.</>}
         limitacion={`Las celdas de 0,25° no tienen igual área; ${mapa.fuera} celdas de islas oceánicas quedan fuera del encuadre. Las coordenadas de la ficha son el centro de la celda, no un acceso.`}>
         <MapaBivariado datos={mapa} />

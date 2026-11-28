@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MarcarAve } from "@/components/MarcarAve";
 import { getEspecies, getFicha } from "@/lib/data";
 import { entero, MESES_LARGOS, pct, UICN, unoDeCada } from "@/lib/formato";
 import { autorFoto, DIETA_ES, HABITAT_ES, licenciaCorta, UICN_ESCALA, urlLicencia } from "@/lib/ficha";
@@ -77,6 +78,7 @@ export default async function FichaEspecie({ params }: Props) {
             {f.endemica && f.estatus !== "endémica" && <span className="insignia insignia--vino"><i aria-hidden="true" />endémica</span>}
             {f.nidificacion && <span className="insignia insignia--sol" title="Con registro de nidificación en el atlas 2011–2016"><Icono nombre="nido" tam={14} />nidifica en Chile</span>}
           </div>
+          <div className="ficha-libreta"><MarcarAve slug={f.slug} nombre={f.nombre} /><a className="apoyo pequeno" href="/libreta/">Ver mi libreta →</a></div>
           {f.uicn && <EscalaUicn cat={f.uicn} />}
 
           <dl className="ficha-datos">

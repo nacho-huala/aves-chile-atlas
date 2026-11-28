@@ -9,6 +9,11 @@
   --sobre-foco: #f4f2ea;
   --sol: #8c6418;
   --linea: #bdbaa9;
+  /* mapas de ubicación: mar, tierra y límites con contraste propio (no se confunden con el fondo de la página) */
+  --mapa-mar: #cfdde2;
+  --mapa-tierra: #d9dbbb;
+  --mapa-costa: #7f8470;
+  --mapa-limite: rgba(76, 80, 64, .55);
   --anillo-foco: #7a2638;
   --cat-musgo: #667b26;
   --cat-mar: #00789e;
@@ -39,6 +44,10 @@
   --sobre-foco: #161913;
   --sol: #e2ae45;
   --linea: #3a4030;
+  --mapa-mar: #0d1719;
+  --mapa-tierra: #2b3122;
+  --mapa-costa: #6f7861;
+  --mapa-limite: rgba(200, 203, 159, .38);
   --anillo-foco: #e2ae45;
   --cat-musgo: #86993c;
   --cat-mar: #1a99aa;
