@@ -36,7 +36,7 @@ export const viewport: Viewport = {
   ],
 };
 
-// Tema antes del primer pintado: preferencia guardada → sistema → Día.
+// Tema antes del primer pintado: preferencia guardada → sistema → claro.
 const temaInicial = `(function(){try{var t=localStorage.getItem('atlas-tema');if(t!=='dia'&&t!=='noche'){t=matchMedia('(prefers-color-scheme: dark)').matches?'noche':'dia'}document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='dia'}})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

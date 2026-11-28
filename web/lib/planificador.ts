@@ -39,14 +39,20 @@ export interface Plan {
  * Se detiene al llegar a la meta (por defecto 80 % por especie), al tope de paradas o si ningún sitio suma.
  */
 export function planificar(d: DatosPlan, prob: ReturnType<typeof indexar>, objetivo: number[],
-  origen: Punto | null, opts: { maxParadas?: number; meta?: number; radio?: number } = {}): Plan {
-  const { maxParadas = 5, meta = 0.75, radio = Infinity } = opts;
+  origen: Punto | null, opts: { maxParadas?: number; meta?: number; radio?: number; fijos?: number[] | null } = {}): Plan {
+  const { maxParadas = 5, meta = 0.75, radio = Infinity, fijos = null } = opts;
   const q = new Map(objetivo.map((e) => [e, 1])); // probabilidad de NO verla aún
   const sinSitio = objetivo.filter((e) => !prob.some((m) => m.has(e)));
   const elegidos: number[] = [];
   let primeraGanancia = 0;
   const candidatos = d.s.map((s, i) => i).filter((i) => !origen || km(origen, d.s[i].punto) <= radio);
-  for (let paso = 0; paso < maxParadas; paso++) {
+  // paradas elegidas a mano: se respetan tal cual y solo se calcula su orden y su aporte
+  if (fijos) for (const i of fijos) {
+    if (!d.s[i] || elegidos.includes(i)) continue;
+    elegidos.push(i);
+    for (const e of objetivo) { const x = prob[i].get(e); if (x) q.set(e, (q.get(e) ?? 1) * (1 - x.p)); }
+  }
+  for (let paso = 0; !fijos && paso < maxParadas; paso++) {
     const faltan = objetivo.filter((e) => 1 - (q.get(e) ?? 1) < meta && !sinSitio.includes(e));
     if (!faltan.length) break;
     let mejor = -1, mejorScore = 0, mejorGan = 0;
@@ -83,4 +89,18 @@ export function planificar(d: DatosPlan, prob: ReturnType<typeof indexar>, objet
     return { e, prob: 1 - (q.get(e) ?? 1), mejor: cand[0] ?? null };
   });
   return { paradas, especies, sinSitio, kmTotal: elegidos.length ? kmTotal : null };
+}
+
+export interface Candidato { i: number; s: SitioPlan; d: number | null; aporta: { e: number; p: number; mes: number }[]; valor: number }
+/**
+ * Sitios donde se registra al menos una especie de la lista, para elegir paradas a mano.
+ * Orden: cuánto suman a la lista (suma de frecuencias), con un leve castigo por distancia.
+ */
+export function candidatos(d: DatosPlan, prob: ReturnType<typeof indexar>, objetivo: number[], origen: Punto | null, radio = Infinity, n = 12): Candidato[] {
+  return d.s.map((s, i) => {
+    const dist = origen ? km(origen, s.punto) : null;
+    const aporta = objetivo.map((e) => ({ e, ...(prob[i].get(e) ?? { p: 0, mes: 0 }) })).filter((x) => x.p > 0).sort((a, b) => b.p - a.p);
+    const suma = aporta.reduce((t, x) => t + x.p, 0);
+    return { i, s, d: dist, aporta, valor: suma / (1 + (dist ?? 0) / 300) };
+  }).filter((c) => c.aporta.length && (c.d === null || c.d <= radio)).sort((a, b) => b.valor - a.valor).slice(0, n);
 }

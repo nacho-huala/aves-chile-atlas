@@ -3,11 +3,13 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { LOCALIDADES } from "@/lib/ciudades";
-import { cercanos, indexar, km, planificar, type DatosPlan, type Origen } from "@/lib/planificador";
+import { candidatos, cercanos, indexar, km, planificar, type Candidato, type DatosPlan, type Origen } from "@/lib/planificador";
 import { MESES, MESES_LARGOS, entero } from "@/lib/formato";
 import { Icono } from "@/components/Icono";
+import { useLibreta } from "@/lib/libreta";
 import { MapaPlan } from "./MapaPlan";
 import { Compartir } from "./Compartir";
+import { Guia, type OrdenGuia } from "./Guia";
 import { aURL, deURL, origenParaURL, urlGoogleMaps } from "@/lib/compartir";
 
 const RADIOS = [{ v: 60, t: "60 km" }, { v: 150, t: "150 km" }, { v: 400, t: "400 km" }, { v: Infinity, t: "Todo Chile" }];
@@ -39,8 +41,13 @@ export default function Planificador() {
   const [radio, setRadio] = useState(150);
   const [modo, setModo] = useState<"cerca" | "lista">("cerca");
   const [sel, setSel] = useState<number | null>(null);
-  const [lista, setLista] = useState<number[]>([]);
+  const [lista, setListaBase] = useState<number[]>([]);
+  // paradas elegidas a mano (índices de sitio); null = las sugiere el planificador
+  const [fijos, setFijos] = useState<number[] | null>(null);
   const [listo, setListo] = useState(false);
+  const [guia, setGuia] = useState(false);
+  // al cambiar la lista, la sugerencia vuelve a calcularse desde cero
+  const setLista = (f: (l: number[]) => number[]) => { setListaBase(f); setFijos(null); };
 
   useEffect(() => {
     fetch("/data/planificador.json").then((r) => r.json()).then((d: DatosPlan) => {
@@ -57,12 +64,32 @@ export default function Planificador() {
       if (u.radio !== undefined && !Number.isNaN(u.radio)) setRadio(u.radio);
       const slugs = [...(u.lista ?? []), ...(u.especie ? [u.especie] : [])];
       const idx = slugs.map((sl) => d.e.findIndex((e) => e[0] === sl)).filter((i) => i >= 0);
-      if (idx.length) setLista([...new Set(idx)]);
+      if (idx.length) setListaBase([...new Set(idx)]);
+      const fij = (u.paradas ?? []).map((id) => d.s.findIndex((x) => x.id === id)).filter((i) => i >= 0);
+      if (fij.length) setFijos(fij);
       if (u.modo === "lista" || u.especie) setModo("lista");
       if (u.sitio !== undefined) { const i = d.s.findIndex((x) => x.id === u.sitio); if (i >= 0) setSel(i); }
       setListo(true);
+      if (new URLSearchParams(window.location.search).get("guia") === "1") setGuia(true);
     }).catch(() => setError(true));
   }, []);
+
+  // órdenes de la guía («Hazlo por mí»): usan siempre la versión más reciente de estas funciones
+  const ordenes = useRef<(o: OrdenGuia) => void>(() => {});
+  ordenes.current = (o) => {
+    if (o.accion === "origen") elegirTexto(o.valor);
+    if (o.accion === "modo") conTransicion(() => { setModo(o.valor); setSel(null); });
+    if (o.accion === "agregar") document.querySelector<HTMLButtonElement>(".plan-aves button.mas[aria-pressed='false']")?.click();
+  };
+  useEffect(() => {
+    const f = (e: Event) => ordenes.current((e as CustomEvent<OrdenGuia>).detail);
+    window.addEventListener("atlas-guia", f);
+    return () => window.removeEventListener("atlas-guia", f);
+  }, []);
+  const cerrarGuia = (hecha: boolean) => {
+    setGuia(false);
+    if (hecha) try { localStorage.setItem("atlas-guia", "hecha"); } catch { /* sin almacenamiento */ }
+  };
   const prob = useMemo(() => (datos ? indexar(datos) : null), [datos]);
 
   function ubicar() {
@@ -95,13 +122,25 @@ export default function Planificador() {
     });
     return m;
   }, [datos, prob, origen, radio]);
-  const plan = useMemo(() => (datos && prob && lista.length ? planificar(datos, prob, lista, origen?.punto ?? null, { radio, maxParadas: lista.length > 25 ? 10 : lista.length > 8 ? 8 : 5 }) : null), [datos, prob, lista, origen, radio]);
+  const plan = useMemo(() => (datos && prob && lista.length ? planificar(datos, prob, lista, origen?.punto ?? null, { radio, fijos, maxParadas: lista.length > 25 ? 10 : lista.length > 8 ? 8 : 5 }) : null), [datos, prob, lista, origen, radio, fijos]);
+  // sitios entre los que elegir: los mejores para la lista, más los que ya están en el plan
+  const cands = useMemo(() => {
+    if (!datos || !prob || !lista.length) return [] as Candidato[];
+    const base = candidatos(datos, prob, lista, origen?.punto ?? null, radio, 12);
+    const enPlan = (plan?.paradas ?? []).filter((p) => !base.some((c) => c.i === p.i)).map((p) => ({ ...p, valor: 0 }));
+    return [...base, ...enPlan];
+  }, [datos, prob, lista, origen, radio, plan]);
+  const alternar = (i: number) => conTransicion(() => {
+    const actual = fijos ?? plan?.paradas.map((p) => p.i) ?? [];
+    setFijos(actual.includes(i) ? actual.filter((x) => x !== i) : [...actual, i]);
+  });
 
   // la URL refleja el plan (sin la ubicación exacta), para que «copiar enlace» reproduzca lo mismo
   const urlPlan = useMemo(() => {
     if (!datos || !listo) return "";
-    return aURL({ desde: origenParaURL(origen), modo, lista: lista.map((i) => datos.e[i][0]), radio, sitio: modo === "cerca" && sel !== null ? datos.s[sel].id : undefined });
-  }, [datos, listo, origen, modo, lista, radio, sel]);
+    return aURL({ desde: origenParaURL(origen), modo, lista: lista.map((i) => datos.e[i][0]), radio, sitio: modo === "cerca" && sel !== null ? datos.s[sel].id : undefined,
+      paradas: modo === "lista" && fijos ? fijos.map((i) => datos.s[i].id) : undefined });
+  }, [datos, listo, origen, modo, lista, radio, sel, fijos]);
   useEffect(() => { if (urlPlan) window.history.replaceState(null, "", urlPlan); }, [urlPlan]);
 
   if (error) return <p className="aviso"><Icono nombre="alerta" tam={16} />No pudimos cargar los datos del planificador.</p>;
@@ -109,10 +148,12 @@ export default function Planificador() {
 
   const destacados = modo === "cerca" ? cerca.map((x) => x.i) : plan?.paradas.map((p) => p.i) ?? [];
   const ruta = modo === "lista" ? destacados : [];
+  const opcionales = modo === "lista" ? cands.map((c) => c.i).filter((i) => !destacados.includes(i)) : [];
   const elegido = sel ?? destacados[0] ?? null;
 
   return (
     <div className="plan">
+      {!guia && <button type="button" className="guia__abrir" onClick={() => setGuia(true)}><Icono nombre="ojo" tam={16} />¿Primera vez? Ver la guía paso a paso</button>}
       {/* Paso 1 · punto de partida */}
       <section className="plan-paso" aria-labelledby="paso1">
         <h2 id="paso1" className="plan-paso__t"><span className="plan-paso__n">1</span>¿Desde dónde sales?</h2>
@@ -156,17 +197,20 @@ export default function Planificador() {
         <h2 id="paso3" className="plan-paso__t"><span className="plan-paso__n">3</span>Tu plan</h2>
         <div className="plan-grid">
           <div className="plan-grid__mapa">
-            <MapaPlan sitios={datos.s} destacados={destacados} ruta={ruta} origen={origen?.punto ?? null} sel={elegido} elegir={(i) => conTransicion(() => setSel(i))} />
+            <MapaPlan sitios={datos.s} destacados={destacados} ruta={ruta} opcionales={opcionales} alternar={alternar} origen={origen?.punto ?? null} sel={elegido} elegir={(i) => conTransicion(() => setSel(i))} />
+            {modo === "lista" && opcionales.length > 0 && <p className="pie plan-mapa__nota"><span className="plan-mapa__aro" aria-hidden="true" />Otros sitios con tus especies: tócalos para sumarlos a tu plan.</p>}
           </div>
           <div className="plan-grid__panel">
             {modo === "cerca"
               ? <PanelCerca datos={datos} prob={prob} cerca={cerca} origen={origen} elegido={elegido} setSel={setSel} lista={lista}
                   agregar={(e) => setLista((l) => (l.includes(e) ? l : [...l, e]))} irALista={() => conTransicion(() => setModo("lista"))} urlPlan={urlPlan} />
-              : <PanelLista datos={datos} plan={plan} lista={lista} origen={origen} radio={radio} setSel={setSel} elegido={elegido} urlPlan={urlPlan} />}
+              : <PanelLista datos={datos} plan={plan} lista={lista} origen={origen} radio={radio} setSel={setSel} elegido={elegido} urlPlan={urlPlan}
+                  cands={cands} fijos={fijos} alternar={alternar} sugerir={() => conTransicion(() => setFijos(null))} />}
           </div>
         </div>
       </section>
       <p className="pie">{datos.nota}</p>
+      <Guia activa={guia} cerrar={cerrarGuia} />
     </div>
   );
 }
@@ -211,6 +255,7 @@ function SelectorEspecies({ datos, lista, setLista, disponibles, hayOrigen }: { 
   const [q, setQ] = useState(""), [abierto, setAbierto] = useState(false), [act, setAct] = useState(0);
   const [cant, setCant] = useState(16); // tamaño de las listas sugeridas (Infinity = todas las disponibles)
   const ref = useRef<HTMLInputElement>(null);
+  const libreta = useLibreta().aves;
   const opciones = useMemo(() => {
     const t = sinTildes(q.trim());
     if (!t) return [];
@@ -223,6 +268,7 @@ function SelectorEspecies({ datos, lista, setLista, disponibles, hayOrigen }: { 
   const todas = datos.e.map((e, i) => ({ e, i })).filter((x) => disponibles.has(x.i));
   const porFrec = [...todas].sort((a, b) => b.e[4] - a.e[4]);
   const ATAJOS_BASE: { t: string; icono: string; ids: () => number[] }[] = [
+    { t: "Aún no en mi libreta", icono: "libro", ids: () => porFrec.filter((x) => !libreta[x.e[0]]).slice(0, cant).map((x) => x.i) },
     { t: "Al azar", icono: "rueda", ids: () => [...todas].sort(() => Math.random() - 0.5).slice(0, cant).map((x) => x.i) },
     { t: "Las más vistas", icono: "binoculares", ids: () => porFrec.slice(0, cant).map((x) => x.i) },
     // raras en Chile pero con al menos un sitio donde aparecen en ≥ 5 % de las salidas: difíciles, no imposibles
@@ -287,6 +333,7 @@ function PanelCerca({ datos, prob, cerca, origen, elegido, setSel, lista, agrega
   datos: DatosPlan; prob: ReturnType<typeof indexar>; cerca: ReturnType<typeof cercanos>; origen: Origen | null; elegido: number | null;
   setSel: (i: number) => void; lista: number[]; agregar: (e: number) => void; irALista: () => void; urlPlan: string;
 }) {
+  const libreta = useLibreta().aves;
   const [ver, setVer] = useState<{ cant: number; orden: string; tipo: string; dieta: string; habitat: string; semilla: number }>(
     { cant: 12, orden: "aqui", tipo: "", dieta: "", habitat: "", semilla: 1 });
   if (!origen) return <Vacio icono="pin" t="Elige un punto de partida" d="Te mostraremos los sitios clave más cercanos y qué aves se registran en cada uno." />;
@@ -350,7 +397,7 @@ function PanelCerca({ datos, prob, cerca, origen, elegido, setSel, lista, agrega
           {aves.map(([e, x]) => (
             <li key={e}>
               <FotoMini src={datos.e[e][2]} />
-              <span><Link href={`/especies/${datos.e[e][0]}/`}>{datos.e[e][1]}</Link><small>{frecuencia(x.p)}{x.mes ? ` · más en ${MESES[x.mes - 1]}` : ""}{etiqueta(e) ? ` · ${etiqueta(e)}` : ""}</small></span>
+              <span><Link href={`/especies/${datos.e[e][0]}/`}>{datos.e[e][1]}</Link><small>{frecuencia(x.p)}{x.mes ? ` · más en ${MESES[x.mes - 1]}` : ""}{etiqueta(e) ? ` · ${etiqueta(e)}` : ""}{libreta[datos.e[e][0]] ? " · ✓ en tu libreta" : ""}</small></span>
               <Medidor p={x.p} />
               <button type="button" className="mas" aria-label={`Agregar ${datos.e[e][1]} a mi lista`} aria-pressed={lista.includes(e)} onClick={() => agregar(e)}>{lista.includes(e) ? "✓" : "+"}</button>
             </li>
@@ -379,8 +426,9 @@ function PanelCerca({ datos, prob, cerca, origen, elegido, setSel, lista, agrega
   );
 }
 
-function PanelLista({ datos, plan, lista, origen, radio, elegido, setSel, urlPlan }: {
+function PanelLista({ datos, plan, lista, origen, radio, elegido, setSel, urlPlan, cands, fijos, alternar, sugerir }: {
   datos: DatosPlan; plan: ReturnType<typeof planificar> | null; lista: number[]; origen: Origen | null; radio: number; elegido: number | null; setSel: (i: number) => void; urlPlan: string;
+  cands: Candidato[]; fijos: number[] | null; alternar: (i: number) => void; sugerir: () => void;
 }) {
   if (!lista.length || !plan) return <Vacio icono="ave" t="Arma tu lista de especies" d="Agrégalas en el paso 2. Buscaremos la menor cantidad de sitios, lo más cerca posible, donde tengas buenas opciones de verlas." />;
   const buenas = plan.especies.filter((x) => x.prob >= 0.5).length;
@@ -391,7 +439,10 @@ function PanelLista({ datos, plan, lista, origen, radio, elegido, setSel, urlPla
         <div><dt>Recorrido aprox.</dt><dd>{plan.kmTotal !== null ? `${entero(Math.round(plan.kmTotal))} km` : "—"}</dd></div>
         <div><dt>Con buena opción</dt><dd>{buenas}<small>/{lista.length}</small></dd></div>
       </dl>
-      {!plan.paradas.length && <Vacio icono="mapa" t="Ningún sitio en ese radio tiene esas especies" d={radio === Infinity ? "Pueden ser especies raras o de lugares sin punto publicable." : "Prueba con una distancia mayor en el paso 1."} />}
+      {cands.length > 0 && <ElegirParadas datos={datos} cands={cands} enPlan={plan.paradas.map((p) => p.i)} fijos={fijos} alternar={alternar} sugerir={sugerir} />}
+      {!plan.paradas.length && (fijos
+        ? <Vacio icono="pin" t="Elige al menos una parada" d="Marca arriba los lugares que quieres visitar o vuelve a la sugerencia." />
+        : <Vacio icono="mapa" t="Ningún sitio en ese radio tiene esas especies" d={radio === Infinity ? "Pueden ser especies raras o de lugares sin punto publicable." : "Prueba con una distancia mayor en el paso 1."} />)}
       <ol className="itinerario">
         {plan.paradas.map((p, n) => (
           <li key={p.s.id} data-on={elegido === p.i}>
@@ -432,6 +483,44 @@ function PanelLista({ datos, plan, lista, origen, radio, elegido, setSel, urlPla
       )}
       <p className="pie">La probabilidad combina la frecuencia en salidas completas de cada parada como si fueran salidas independientes; es una guía, no una garantía. Supone una salida por sitio.</p>
     </div>
+  );
+}
+
+/** Lista de sitios con especies de tu lista: marca solo los que quieres visitar. */
+function ElegirParadas({ datos, cands, enPlan, fijos, alternar, sugerir }: {
+  datos: DatosPlan; cands: Candidato[]; enPlan: number[]; fijos: number[] | null; alternar: (i: number) => void; sugerir: () => void;
+}) {
+  const [abierto, setAbierto] = useState(true);
+  return (
+    <section className="elegir-paradas" aria-labelledby="elegir-paradas-t">
+      <div className="elegir-paradas__cab">
+        <div>
+          <h3 id="elegir-paradas-t">Elige tus paradas</h3>
+          <p className="apoyo pequeno">{fijos ? "Tu selección." : "Marcamos una sugerencia."} No hace falta ir a todos: deja solo los lugares que quieras visitar.</p>
+        </div>
+        <button type="button" className="chip-atajo" aria-expanded={abierto} onClick={() => setAbierto((a) => !a)}>{abierto ? "Ocultar" : `Ver ${cands.length} sitios`}</button>
+      </div>
+      {abierto && (
+        <ul className="elegir-paradas__lista">
+          {cands.map((c) => {
+            const on = enPlan.includes(c.i);
+            return (
+              <li key={c.s.id}>
+                <button type="button" aria-pressed={on} onClick={() => alternar(c.i)}>
+                  <span className="elegir-paradas__check" aria-hidden="true">{on ? "✓" : ""}</span>
+                  <span className="elegir-paradas__txt">
+                    <b>{c.s.nombre}</b>
+                    <small>{c.s.region}{c.d !== null ? ` · ${entero(Math.round(c.d))} km` : ""}</small>
+                    <span className="elegir-paradas__aves">{c.aporta.slice(0, 4).map((a) => <i key={a.e}>{datos.e[a.e][1]} <em>{Math.max(1, Math.round(a.p * 10))}/10</em></i>)}{c.aporta.length > 4 ? <i>+{c.aporta.length - 4}</i> : null}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {fijos && <button type="button" className="btn btn--secundario" onClick={sugerir}><Icono nombre="rueda" tam={16} />Volver a la sugerencia</button>}
+    </section>
   );
 }
 

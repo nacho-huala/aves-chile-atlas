@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { EspecieIndice } from "@/lib/data";
 import { unoDeCada } from "@/lib/formato";
+import { useLibreta } from "@/lib/libreta";
 
 const sinTildes = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 const PASO = 24;
@@ -15,6 +16,8 @@ export default function BuscadorEspecies({ especies }: { especies: EspecieIndice
   const [nid, setNid] = useState("");
   const [uicn, setUicn] = useState("");
   const [orden, setOrden] = useState("frecuencia");
+  const [mia, setMia] = useState("");
+  const libreta = useLibreta().aves;
   const [n, setN] = useState(PASO);
   const cambia = <T,>(f: (v: T) => void) => (v: T) => { f(v); setN(PASO); };
 
@@ -22,11 +25,12 @@ export default function BuscadorEspecies({ especies }: { especies: EspecieIndice
     const t = sinTildes(q.trim());
     const l = especies.filter((e) => (!estatus || e.estatus === estatus) &&
       (!nid || (nid === "si") === !!e.nidifica) &&
+      (!mia || (mia === "si") === !!libreta[e.slug]) &&
       (!uicn || (uicn === "sin" ? !e.uicn : UICN_GRUPOS[uicn].includes(e.uicn ?? ""))) &&
       (!t || sinTildes(e.nombre).includes(t) || sinTildes(e.sci).includes(t)));
     return orden === "nombre" ? [...l].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
       : orden === "rara" ? [...l].sort((a, b) => a.pct - b.pct) : l;
-  }, [especies, q, estatus, nid, uicn, orden]);
+  }, [especies, q, estatus, nid, uicn, orden, mia, libreta]);
   const visibles = lista.slice(0, n);
 
   return (
@@ -56,6 +60,11 @@ export default function BuscadorEspecies({ especies }: { especies: EspecieIndice
             <option value="otra">Datos insuficientes</option><option value="sin">Sin evaluación</option>
           </select>
         </label>
+        <label>Mi libreta
+          <select value={mia} onChange={(e) => cambia(setMia)(e.target.value)}>
+            <option value="">Todas</option><option value="si">Ya vistas o escuchadas</option><option value="no">Aún no anotadas</option>
+          </select>
+        </label>
         <label>Ordenar
           <select value={orden} onChange={(e) => cambia(setOrden)(e.target.value)}>
             <option value="frecuencia">Más registradas primero</option><option value="rara">Menos registradas primero</option><option value="nombre">Alfabético</option>
@@ -80,8 +89,9 @@ export default function BuscadorEspecies({ especies }: { especies: EspecieIndice
               <span>
                 <span className="n">{e.nombre}</span><br />
                 <span className="apoyo pequeno">{unoDeCada(e.pct)}</span>
-                {(e.nidifica || ["VU", "EN", "CR"].includes(e.uicn ?? "")) && (
+                {(e.nidifica || libreta[e.slug] || ["VU", "EN", "CR"].includes(e.uicn ?? "")) && (
                   <span className="tarjeta__marcas">
+                    {libreta[e.slug] && <span className="marca-mini marca-mini--libreta" title="En tu libreta">{libreta[e.slug].visto ? "vista" : "escuchada"} ✓</span>}
                     {e.nidifica && <span className="marca-mini marca-mini--nido" title="Con registro de nidificación en el atlas 2011–2016">nidifica</span>}
                     {["VU", "EN", "CR"].includes(e.uicn ?? "") && <span className="marca-mini marca-mini--uicn" title="Categoría UICN">{e.uicn}</span>}
                   </span>

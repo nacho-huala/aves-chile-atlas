@@ -4,7 +4,7 @@ import { geo, proyectar } from "@/lib/geo";
 import { CIUDADES, LOCALIDADES } from "@/lib/ciudades";
 import { km, type Origen, type Punto } from "@/lib/planificador";
 
-export interface EstadoURL { desde?: string; lista?: string[]; modo?: "cerca" | "lista"; radio?: number; sitio?: number }
+export interface EstadoURL { desde?: string; lista?: string[]; modo?: "cerca" | "lista"; radio?: number; sitio?: number; paradas?: number[] }
 
 /** El origen GPS no se publica tal cual: se reemplaza por la ciudad más cercana (≤ 30 km) o se redondea a ~10 km. */
 export function origenParaURL(o: Origen | null) {
@@ -22,6 +22,7 @@ export function aURL(e: EstadoURL) {
   if (e.lista?.length) p.set("lista", e.lista.join(","));
   if (e.radio !== undefined && e.radio !== 150) p.set("radio", Number.isFinite(e.radio) ? String(e.radio) : "chile");
   if (e.sitio !== undefined) p.set("sitio", String(e.sitio));
+  if (e.paradas?.length) p.set("paradas", e.paradas.join(","));
   const q = p.toString();
   return `${window.location.origin}/planificar/${q ? `?${q}` : ""}`;
 }
@@ -33,6 +34,7 @@ export function deURL(): EstadoURL & { especie?: string } {
     desde: p.get("desde") ?? undefined, lista: p.get("lista")?.split(",").filter(Boolean), especie: p.get("especie") ?? undefined,
     modo: p.get("modo") === "lista" ? "lista" : undefined, radio: r === "chile" ? Infinity : r ? Number(r) : undefined,
     sitio: p.get("sitio") ? Number(p.get("sitio")) : undefined,
+    paradas: p.get("paradas")?.split(",").map(Number).filter((x) => !Number.isNaN(x)),
   };
 }
 
