@@ -825,3 +825,11 @@ main.pagina a.btn--primario:hover { color: var(--sobre-foco); }
 .guia__puntos i[data-ok="true"] { background: var(--musgo-3); }
 .guia__puntos i[data-on="true"] { background: var(--foco); }
 @media (max-width: 760px) { .guia__tarjeta { top: auto !important; left: 50% !important; transform: translateX(-50%) !important; bottom: calc(76px + env(safe-area-inset-bottom)); } }
+.libreta__buscar { margin-top: var(--esp-5); padding: var(--esp-4); border: 1px solid var(--linea); border-radius: var(--radio-tarjeta); background: var(--superficie); }
+.libreta__buscar h2 { margin: 0 0 10px; }
+.libreta__buscar .plan-buscar { max-width: 560px; }
+.libreta__resultados { margin-top: 10px; }
+.libreta__compartir { margin-top: var(--esp-6); }
+.libreta__nombre-campo { display: grid; gap: 6px; font-size: 14px; color: var(--texto-suave); }
+.libreta__nombre-campo input { padding: 10px 12px; border-radius: var(--radio-control); border: 1px solid var(--linea); background: var(--fondo); color: var(--texto); font: inherit; }
+.libreta__ajena { display: flex; gap: 10px; align-items: center; }

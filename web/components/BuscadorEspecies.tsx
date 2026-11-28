@@ -89,9 +89,8 @@ export default function BuscadorEspecies({ especies }: { especies: EspecieIndice
               <span>
                 <span className="n">{e.nombre}</span><br />
                 <span className="apoyo pequeno">{unoDeCada(e.pct)}</span>
-                {(e.nidifica || libreta[e.slug] || ["VU", "EN", "CR"].includes(e.uicn ?? "")) && (
+                {(e.nidifica || ["VU", "EN", "CR"].includes(e.uicn ?? "")) && (
                   <span className="tarjeta__marcas">
-                    {libreta[e.slug] && <span className="marca-mini marca-mini--libreta" title="En tu libreta">{libreta[e.slug].visto ? "vista" : "escuchada"} ✓</span>}
                     {e.nidifica && <span className="marca-mini marca-mini--nido" title="Con registro de nidificación en el atlas 2011–2016">nidifica</span>}
                     {["VU", "EN", "CR"].includes(e.uicn ?? "") && <span className="marca-mini marca-mini--uicn" title="Categoría UICN">{e.uicn}</span>}
                   </span>
