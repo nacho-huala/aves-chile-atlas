@@ -4,9 +4,10 @@ import { usePathname } from 'next/navigation';
 import { Icono } from './Icono';
 import { useEffect, useState } from 'react';
 import { TemaToggle } from './TemaToggle';
+import { useLibreta } from '@/lib/libreta';
 
 const SECCIONES = [
-  { href: '/', t: 'Inicio', icono: 'casa' },
+  { href: '/libreta/', t: 'Libreta', icono: 'libro' },
   { href: '/estadisticas/', t: 'Estadísticas', icono: 'barras' },
   { href: '/especies/', t: 'Especies', icono: 'ave' },
   { href: '/lugares/', t: 'Lugares', icono: 'pin' },
@@ -17,6 +18,7 @@ export function Cabecera() {
   const ruta = usePathname() ?? '/';
   const activa = (href: string) => (href === '/' ? ruta === '/' : ruta.startsWith(href.replace(/\/$/, '')));
   const [scrolled, setScrolled] = useState(false);
+  const n = Object.keys(useLibreta().aves).length;
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 8);
     on();
@@ -37,6 +39,9 @@ export function Cabecera() {
           {SECCIONES.slice(1).map((x) => (
             <Link key={x.href} href={x.href} className={x.href === '/planificar/' ? 'nav-cta' : undefined} aria-current={activa(x.href) ? 'page' : undefined}>{x.t}</Link>
           ))}
+          <Link href="/libreta/" className="nav-libreta" aria-current={activa('/libreta/') ? 'page' : undefined} aria-label={`Mi libreta: ${n} especies anotadas`}>
+            <Icono nombre="libro" tam={18} />Mi libreta{n > 0 && <span className="nav-libreta__n">{n}</span>}
+          </Link>
           <TemaToggle />
         </nav>
       </div>
@@ -44,7 +49,7 @@ export function Cabecera() {
       {/* En celulares la navegación va abajo, al alcance del pulgar. Va fuera de <header>: su backdrop-filter
           haría que algunos navegadores (Safari) ubiquen la barra fija respecto de la cabecera y no de la pantalla. */}
       <nav className="nav-movil" aria-label="Secciones">
-        {SECCIONES.map((x) => (
+        {[...SECCIONES.slice(1), SECCIONES[0]].map((x) => (
           <Link key={x.href} href={x.href} aria-current={activa(x.href) ? 'page' : undefined}>
             <Icono nombre={x.icono} tam={22} /><span>{x.t}</span>
           </Link>

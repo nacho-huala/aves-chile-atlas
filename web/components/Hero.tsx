@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { GlifoDatos, GlifoEspecie, GlifoLugar, GlifoSitios } from "./Glifos";
 
@@ -22,12 +22,15 @@ export function Hero({ especies, salidas, desde, hasta, destacada }: HeroProps) 
 
   const OPCIONES = [
     { tecla: "1", num: "01 · Especie", titulo: "Una especie", texto: `Busca entre ${es(especies)} especies por nombre, origen o estado de conservación.`, href: "/especies/", Glifo: GlifoEspecie },
-    { tecla: "2", num: "02 · Salida", titulo: "Planificar una salida", texto: "Desde donde estás o adonde vas: sitios cercanos, qué aves esperar y la ruta para ver tu lista.", href: "/planificar/", Glifo: GlifoLugar },
+    { tecla: "2", num: "02 · Salida", titulo: "Planifica por primera vez", texto: "Desde donde estás o adonde vas: sitios cercanos, qué aves esperar y la ruta para ver tu lista.", href: "/planificar/", Glifo: GlifoLugar },
     { tecla: "3", num: "03 · Lugares", titulo: "Sitios clave", texto: "El mapa de las Áreas Clave para la Biodiversidad: qué aves tiene cada sitio y en qué mes ir.", href: "/lugares/", Glifo: GlifoSitios },
     { tecla: "4", num: "04 · Datos", titulo: "Los datos", texto: "La marea de salidas, dónde hay más especies y quién aparece con quién.", href: "/estadisticas/", Glifo: GlifoDatos },
   ];
 
   // Atajo: 1, 2 o 3 abre la vía correspondiente.
+  // quien ya terminó la guía ve la tarjeta normal (se guarda en este navegador)
+  const [guiaHecha, setGuiaHecha] = useState(false);
+  useEffect(() => { try { setGuiaHecha(localStorage.getItem("atlas-guia") === "hecha"); } catch { /* sin almacenamiento */ } }, []);
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
@@ -99,18 +102,25 @@ export function Hero({ especies, salidas, desde, hasta, destacada }: HeroProps) 
         <motion.ul className="opciones" aria-label="Elige por dónde empezar"
           initial={reduce ? false : "oculto"} animate="visible"
           variants={{ visible: { transition: { staggerChildren: 0.08, delayChildren: 0.5 } } }}>
-          {OPCIONES.map(({ tecla, num, titulo, texto, href, Glifo }) => (
-            <motion.li key={href} variants={{ oculto: { opacity: 0, y: 28 }, visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE } } }}>
-              <Link href={href} className="opcion" aria-keyshortcuts={tecla}>
+          {OPCIONES.map(({ tecla, num, titulo, texto, href, Glifo }) => {
+            // la tarjeta del planificador abre la guía paso a paso; quien ya la hizo va directo (el menú «Planifica» siempre va directo)
+            const guia = href === "/planificar/";
+            return (
+            <motion.li key={href} className={guia ? "opcion-li--guia" : undefined} variants={{ oculto: { opacity: 0, y: 28 }, visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE } } }}>
+              {guia && <span className="opcion__cinta" aria-hidden="true">{guiaHecha ? "Repite la guía cuando quieras" : "¿Primera vez? Te guiamos paso a paso"}</span>}
+              <Link href={guia ? "/planificar/?guia=1" : href} className={`opcion${guia ? " opcion--guia" : ""}`} aria-keyshortcuts={tecla}
+                aria-label={guia ? `${titulo}: ${guiaHecha ? "repetir" : "empezar"} la guía paso a paso` : undefined}>
                 <span className="opcion__glifo"><Glifo /></span>
                 <span className="opcion__num">{num}</span>
-                <span className="opcion__titulo">{titulo}</span>
+                <span className="opcion__titulo">{guia && guiaHecha ? "Planificar una salida" : titulo}</span>
                 <span className="opcion__texto">{texto}</span>
                 <span className="opcion__ir" aria-hidden="true"><span className="flecha">→</span></span>
                 <kbd className="opcion__tecla" aria-hidden="true">{tecla}</kbd>
               </Link>
+              {guia && <Link href="/planificar/" className="opcion__directo">{guiaHecha ? "Ir directo al planificador →" : "¿Ya lo conoces? Ir directo →"}</Link>}
             </motion.li>
-          ))}
+            );
+          })}
         </motion.ul>
       </div>
     </section>

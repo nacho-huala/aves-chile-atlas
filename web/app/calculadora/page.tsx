@@ -36,7 +36,7 @@ export default async function PaginaCalculadora() {
       </section>
 
       <Lamina id="que-buscar" num={3} tipo="Rueda fenológica" titulo="Qué ave buscar en cada mes" fuente={`${FUENTE} · 03_fenologia`}
-        leer="Un anillo por especie (las más comunes al centro), un sector por mes con enero arriba. Más oscuro (más claro en Noche) = aparece en más salidas completas."
+        leer="Un anillo por especie (las más comunes al centro), un sector por mes con enero arriba. Más oscuro (más claro en tema oscuro) = aparece en más salidas completas."
         hallazgo={<>Zorzal, Tiuque y Chincol superan el 24 % de las salidas todo el año; el <strong>Fío-fío</strong> pasa de casi nada en julio a 1 de cada 3 salidas en enero. Run-run, Gaviota de Franklin y Viudita marcan las tres temporadas de migrantes.</>}
         limitacion="% de salidas completas de todo Chile: una especie común en una sola zona aparece diluida.">
         <Rueda especies={rueda} />
