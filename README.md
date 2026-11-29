@@ -1,3 +1,16 @@
+<p align="center">
+  <a href="https://aves-chile-atlas.vercel.app">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="web/public/brand/logo-noche.svg">
+      <img src="web/public/brand/logo-dia.svg" alt="Atlas de aves en Chile · guía de campo" width="440">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://aves-chile-atlas.vercel.app"><b>aves-chile-atlas.vercel.app</b></a> · eBird Chile 2019–2025 · 524.381 salidas · 566 especies
+</p>
+
 # Aves en Chile · un atlas de campo
 
 Proyecto de **Visualización de Datos y Storytelling** (Magíster en Data Science, UDD · VIZ 2026) · **Grupo 05**
