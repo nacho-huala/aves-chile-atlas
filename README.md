@@ -22,8 +22,44 @@ El proyecto toma **7,3 millones de registros de ciencia ciudadana de eBird (Chil
 
 ---
 
+## Guía de revisión (empezar aquí)
+
+| | |
+|---|---|
+| **Equipo** | Grupo 05: Victoria Albornoz · Matías Gebauer · Luciano Hernández · Manuel Huala · Betzabeth Torres |
+| **Curso** | Visualización de Datos y Storytelling (VIZ 2026), Magíster en Data Science, UDD. Prof. Carlos Elías Pérez |
+| **Versión** | Entrega final para la defensa del 5 de diciembre de 2026. Sitio v0.7, datos eBird `relSep-2026` (Chile, 2019–2025) |
+| **Producto en línea** | https://aves-chile-atlas.vercel.app |
+
+### Qué abrir y en qué orden
+
+1. **Las presentaciones** → [`01_presentaciones/`](01_presentaciones/). Primero la pública (el pitch) y después la interna (las decisiones).
+2. **El producto** → el sitio publicado, o `web/` para ver el código fuente (ver nota de nombres abajo).
+3. **Los respaldos** → datos, pipeline, EDA, reglas visuales y controles (tabla siguiente).
+
+### Dónde está cada evidencia
+
+> **Nota sobre los nombres de las carpetas.** El repositorio está conectado a Vercel, que publica desde `web/` (*Root Directory* = `web`). Si se renombra esa carpeta, el sitio deja de publicarse. Por eso el producto y los respaldos **no están en carpetas llamadas `02_producto` y `03_respaldos`**, sino en las que se indican abajo. Contienen el mismo material.
+
+| Entregable | Carpeta | Qué hay |
+|---|---|---|
+| **01 · Presentaciones** | [`01_presentaciones/`](01_presentaciones/) | Las dos presentaciones con su audiencia y estructura: [pública](01_presentaciones/Atlas_Aves_Defensa_Publica.pptx) (11 diap.) e [interna](01_presentaciones/Atlas_Aves_Defensa_Interna.pptx) (9 diap.). Guion en las notas del orador. Ver [`LEEME.md`](01_presentaciones/LEEME.md). |
+| **02 · Producto** (terminado, fuentes editables y salidas) | [`web/`](web/) | **El producto es la página web.** Código fuente editable (Next.js): `web/app` (páginas), `web/components` (láminas y planificador), `web/lib` (datos y planificador). Salida lista para revisar: `web/public/data/` (JSON que consume el sitio). El sitio publicado se genera con `cd web && npm run build` (`web/out/`). |
+| **03 · Respaldos** | | |
+| · Descripción de datos | [`docs/README_tecnico.md`](docs/README_tecnico.md) y §9 de este README | Diccionario campo por campo, reglas de estatus y fuentes. Tablas agregadas en [`data/`](data/). |
+| · EDA (el «notebook») | [`pipeline/analisis/eda_ebird.py`](pipeline/analisis/eda_ebird.py) | EDA inicial en **marimo** (notebook en formato `.py`). Se abre con `marimo edit pipeline/analisis/eda_ebird.py`. |
+| · Pipeline | [`pipeline/`](pipeline/) | `build_atlas_data.py` → `enrich_species.py` → `export_web.py`, más los módulos KBA, UICN y nidificación. Flujo en §4 y §6. |
+| · Reglas visuales | §11 de este README y `web/app/tokens.css` | Paleta, tipografía, logo y reglas de lectura (barras desde cero, un foco por vista, tres notas por lámina). |
+| · Comprobaciones | [`pipeline/analisis/analisis_e2.py`](pipeline/analisis/analisis_e2.py) y [`docs/e2/tablas/controles.csv`](docs/e2/tablas/controles.csv) | 21 controles (20 OK, C07 pendiente), figuras y tablas del análisis E2 en `docs/e2/`. Resumen en §12. |
+| · Entregas anteriores | [`docs/entregas/`](docs/entregas/) · [`docs/e3/`](docs/e3/) | E1, L1, L2, brief E2, rúbricas y cambios a partir del feedback del profesor. |
+
+Los datos crudos (EBD de 4 GB, parquet, KBA, BirdLife, UICN) **no están en el repositorio** por peso y términos de uso; ver §3 y [`data/raw/LEEME.md`](data/raw/LEEME.md).
+
+---
+
 ## Índice
 
+0. [Guía de revisión](#guía-de-revisión-empezar-aquí)
 1. [Estructura del monorepo](#1-estructura-del-monorepo)
 2. [Cómo se consumen los datos (sin backend)](#2-cómo-se-consumen-los-datos-sin-backend)
 3. [Puesta en marcha](#3-puesta-en-marcha)
@@ -46,7 +82,9 @@ El proyecto toma **7,3 millones de registros de ciencia ciudadana de eBird (Chil
 
 ```
 aves-chile-atlas/
-├── pipeline/                       # Python: del EBD a tablas y JSON
+├── 01_presentaciones/              # ENTREGABLE 01 · presentación pública e interna (.pptx) + LEEME.md
+│
+├── pipeline/                       # RESPALDOS · Python: del EBD a tablas y JSON
 │   ├── build_atlas_data.py         # paso 1 · TSV → parquet → CSV por lámina
 │   ├── enrich_species.py           # paso 2 · cruces con eBird API, Wikidata, iNaturalist, AVONET, xeno-canto
 │   ├── export_web.py               # paso 3 · CSV → JSON para el sitio (solo biblioteca estándar)
@@ -57,19 +95,19 @@ aves-chile-atlas/
 │   ├── legacy/export_viz_data.py   # versión anterior del export, solo referencia
 │   └── requirements.txt
 │
-├── data/                           # tablas agregadas (versionadas, ~7 MB)
+├── data/                           # RESPALDOS · tablas agregadas (versionadas, ~7 MB)
 │   ├── 00_kpis.csv … 11_rasgos.csv
 │   ├── extra/                      # e01–e05, 12_sonidos, pendientes_estatus
 │   └── raw/                        # NO versionado: EBD, AVONET, parquet (ver raw/LEEME.md)
 │
-├── web/                            # Next.js (App Router, export estático)
+├── web/                            # ENTREGABLE 02 · PRODUCTO: Next.js (App Router, export estático). No renombrar: Vercel publica desde aquí
 │   ├── public/data/                # JSON generados por export_web.py (versionados, ~2,6 MB)
 │   ├── lib/data.ts                 # ÚNICO lugar que lee y tipa los datos
 │   ├── app/                        # páginas: / · /estadisticas · /especies · /especies/[slug] · /calculadora
 │   ├── components/                 # Hero, MapaMacrozonas, Calculadora… y laminas/ (una por lámina)
 │   └── scripts/build-chile.mjs     # mapa de macrozonas (BCN) → lib/chile-geo.json
 │
-└── docs/
+└── docs/                           # RESPALDOS · documentación y comprobaciones
     ├── README_tecnico.md           # diccionario de campos y reglas detalladas
     ├── e2/tablas · e2/figuras      # salidas de analisis_e2.py
     └── entregas/                   # E1, L1, L2, brief E2, rúbricas
@@ -330,7 +368,7 @@ Entradas (no se versionan; ver `.gitignore`): `data/KBA_Data/` (shapefiles, `KBA
 No agrega datos: `exportar_planificador` reordena `13_kba_sitios` y `13_kba_especies` en `planificador.json` (100 sitios con punto de eBird · 425 especies · 7.761 pares sitio-especie; ~180 KB, se descarga al abrir la página). En el navegador:
 
 - **Qué hay cerca:** los 8 sitios más cercanos al punto de partida dentro del radio (distancia en línea recta), con riqueza típica por salida y las 12 especies más frecuentes (% de salidas completas y mes pico).
-- **Especies concretas:** cobertura voraz. En cada paso elige el sitio que más sube la probabilidad conjunta de ver las especies que faltan (P = 1 − Π(1 − pᵢ), suponiendo salidas independientes), dividida por (1 + distancia/150 km) al origen o a la parada más cercana ya elegida. Para al llegar a 75 % por especie, a 5 paradas o si ninguna parada suma 8 puntos. El orden de visita es el vecino más cercano.
+- **Especies concretas:** cobertura voraz. En cada paso elige el sitio que más sube la probabilidad conjunta de ver las especies que faltan (P = 1 − Π(1 − pᵢ), suponiendo salidas independientes), dividida por (1 + distancia/150 km) al origen o a la parada más cercana ya elegida. Para al llegar a 75 % por especie, a 5 paradas o si la mejor parada restante aporta menos que el mayor entre 0,05 y un quinto de lo que aportó la primera (aporte = suma del aumento de probabilidad de las especies que faltan). El orden de visita es el vecino más cercano.
 - **Límites:** solo sitios KBA con punto publicable; especies sin registros en esos sitios se avisan aparte. La probabilidad es una guía, no una garantía.
 
 **Llévate el plan** (`lib/compartir.ts`, `components/planificador/Compartir.tsx`): el estado del plan vive en la URL (`?desde=Castro&modo=lista&lista=slug,slug&radio=400&sitio=ID`), así «Copiar enlace» reproduce el mismo plan; una ubicación GPS se guarda como la ciudad más cercana (≤ 30 km) o redondeada a ~10 km. Además: imagen 1080×1350 dibujada en canvas (mapa con la ruta + paradas y especies), «Compartir…» con la hoja nativa del sistema (Instagram, WhatsApp… en el celular), ruta en Google Maps (hasta 9 paradas intermedias), evento de calendario `.ics` y enlaces a WhatsApp, X y Facebook. Nada sale del navegador hasta que la persona comparte.
@@ -397,11 +435,47 @@ C16–C21 (KBA, UICN y atlas de nidificación) dan OK. El brief E2 (`docs/entreg
 
 ## 14. Fuentes, licencias y uso de IA
 
+### 14.1 Fuentes de datos y cómo se accede a cada una
+
+| Fuente | Qué aporta | Acceso | Clave / variable | Dónde se usa |
+|---|---|---|---|---|
+| **eBird Basic Dataset** (EBD `relSep-2026`, Cornell Lab of Ornithology) | Los 7,3 M de registros base | Solicitud en https://ebird.org/data/download (cuenta y aceptar términos). No se redistribuye | — | `build_atlas_data.py` |
+| **eBird API 2.0** | Nombre en español (`es_CL`), código, familia y orden | Clave gratuita en https://ebird.org/api/keygen | **`EBIRD_API_KEY`** | `enrich_species.py` → `e01_ebird_taxonomia.csv` |
+| **UICN Red List API v4** | Categoría, año y tendencia | Token gratuito, solo uso no comercial (api.iucnredlist.org) | **`IUCN_TOKEN`** (opcional) | `enrich_species.py`. Sin token la categoría sale de Wikidata y de la descarga CSV |
+| **UICN Red List (descarga CSV)** | Categoría de amenaza 2026 | Cuenta en iucnredlist.org; términos propios | — (descarga manual en `data/UICN/`) | `build_uicn.py` → `e04_iucn.csv` (no versionado) |
+| **xeno-canto API v3** | Grabaciones en Chile y mejor canto (CC) | Clave gratuita con cuenta en xeno-canto.org | **`XC_KEY`** (`enrich_species.py`) · **`XC_API_KEY`** o `--key` (`aves_sonidos.py`) | `12_sonidos.csv` |
+| **CARTO Basemaps** | Capa «Calles» de la imagen para compartir | Clave gratuita en carto.com/basemaps | **`NEXT_PUBLIC_CARTO_KEY`** (opcional, en Vercel o `web/.env.local`) | `web/lib/compartir.ts`. Sin clave, la capa no aparece. Al ser `NEXT_PUBLIC_`, queda visible en el navegador |
+| **Wikidata** (SPARQL) | Categoría UICN, endemismo, imagen | Abierta (CC0) | — | `enrich_species.py` → `e02_wikidata.csv` |
+| **iNaturalist API** | Foto con autor y licencia, estatus en Chile | Abierta | — | `enrich_species.py` → `e03_inaturalist.csv` |
+| **Wikimedia Commons** | Fotos libres de especies sin foto de iNaturalist | Abierta | — | `fotos_commons.py` → `fotos_commons.csv` |
+| **AVONET** (Tobias et al. 2022) | Rasgos: masa, pico, ala, hábitat, dieta, migración | Descarga abierta (figshare, CC BY 4.0) | — | `enrich_species.py` → `e05_avonet.csv` |
+| **KBA World Database** (sep-2026) | 188 sitios KBA de Chile | Solicitud al Secretariado KBA; no se redistribuye | — | `build_kba.py` (§10b) |
+| **BirdLife/HBW** (BOTW 2025, checklist v10) | Rangos de especies | Solicitud en DataZone; uso interno, sin redistribución | — | `build_rangos.py`, `fuera_de_rango.py` (no se usan en el sitio) |
+| **Atlas de las aves nidificantes de Chile** (Medrano et al. 2018, ROC) | Temporada y altitud de nidificación | Referencia (PDF) | — | `build_nidificacion.py` (solo resúmenes propios) |
+| **Open-Meteo** (Copernicus DEM 90 m) | Altitud de localidades | Abierta | — | Opcional, no usada |
+| **BCN** vía `react-chile-map` (MIT) · **OpenTopoMap** (CC BY-SA) | Contornos de regiones · mapa topográfico | Abiertas | — | `web/scripts/build-chile.mjs`, `web/lib/compartir.ts` |
+
+### 14.2 Claves de API: dónde van
+
+- Las claves **no se versionan**. Van en un archivo `.env` en la raíz del repositorio, que está en `.gitignore`:
+
+  ```
+  EBIRD_API_KEY=...
+  IUCN_TOKEN=...
+  XC_KEY=...
+  ```
+
+- Son **personales**: cada integrante crea las suyas (eBird, xeno-canto y UICN son gratuitas). Los cachés de las consultas (`data/extra/cache/`) no se versionan; las tablas `e01`–`e05` y `12_sonidos` que salen de ellas sí, así que **para ver el sitio no hace falta ninguna clave**.
+- `NEXT_PUBLIC_CARTO_KEY` es la única clave del sitio. Es opcional y se define como variable de entorno en Vercel.
+- Si falta una clave, `enrich_species.py` omite esa fuente y lo avisa en consola; no se rompe.
+
+### 14.3 Citas y licencias
+
 - **eBird Basic Dataset** EBD_relSep-2026. Cornell Lab of Ornithology. Términos de uso de eBird.
 - **AVONET** — Tobias, J. A. et al. (2022). *Ecology Letters*, 25, 581–597. CC BY 4.0.
 - **Cartografía:** Biblioteca del Congreso Nacional (BCN), mapas vectoriales, vía el paquete `react-chile-map` (MIT). Referencial.
 - **KBA World Database** (sep-2026) — BirdLife International y KBA Partnership, uso bajo los términos del Secretariado KBA (ver §10b). **BirdLife/HBW** (BOTW 2025, checklist v10) — uso interno de análisis; sin redistribución.
 - **UICN Red List** (descarga CSV, evaluaciones globales hasta 2026; `pipeline/build_uicn.py` → `data/extra/e04_iucn.csv`). Términos v3: la categoría es de uso libre; el resto de los datos no se redistribuye, por eso `data/UICN/` y `e04` no se versionan y el sitio publica solo la categoría. La tendencia solo se muestra como total por categoría (Especies, lámina 9). Citar con la versión descargada: IUCN (año y versión: copiar la cita exacta que entrega la descarga). *The IUCN Red List of Threatened Species*. https://www.iucnredlist.org (descargado el 14/11/2026).
 - **Atlas de las aves nidificantes de Chile** — Medrano, F. et al. (2018). Red de Observadores de Aves y Vida Silvestre de Chile, Santiago. Solo resúmenes propios, con cita (ver §10b).
-- **Wikidata** (CC0) · **iNaturalist** y **xeno-canto** (cada foto y grabación con su autor y licencia) · **UICN**.
-- **Uso de IA:** Claude (Anthropic) reordenó el repositorio y escribió `export_web.py`, el módulo KBA/BirdLife (`build_kba.py`, `build_rangos.py`, `fuera_de_rango.py`, pestaña «Lugares»), `analisis_e2.py`, el sitio Next.js inicial y esta documentación; también corrigió C09 y C10 en `enrich_species.py`. La revisión final es del equipo.
+- **Wikidata** (CC0) · **iNaturalist**, **Wikimedia Commons** y **xeno-canto**: cada foto y grabación con su autor y licencia.
+- **Uso de IA:** Claude (Anthropic) reordenó el repositorio y escribió `export_web.py`, el módulo KBA/BirdLife (`build_kba.py`, `build_rangos.py`, `fuera_de_rango.py`, pestaña «Lugares»), `analisis_e2.py`, el sitio Next.js inicial y esta documentación; también corrigió C09 y C10 en `enrich_species.py`. También ayudó a preparar las presentaciones y sus guiones (`01_presentaciones/`). La revisión final es del equipo.
